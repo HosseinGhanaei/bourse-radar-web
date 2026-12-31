@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رادار بورس | جریان پول حقیقی</title>
+<link rel="stylesheet" href="./style.css">
+<header><div class="wrap bar">
+<strong><svg width="35" height="35" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="10"/><path d="M20 20L33 7L37 19Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="3" fill="currentColor"/><circle cx="10" cy="25" r="2" fill="currentColor"/></svg>رادار بورس</strong>
+<nav><button class="on" id="all">نمای بازار</button><button id="watch">☆ نشان‌شده‌ها</button></nav>
+<button id="data">درباره داده‌ها</button></div></header>
+<main class="wrap"><p class="archive-label">نسخه آرشیوی · آخرین جلسه تابلو <b id="snapshotDate"></b> · داده‌ها زنده نیستند</p>
+<section class="panel finder">
+<form class="bar" id="findSymbol">
+<label for="symbolInput">بررسی نماد</label>
+<input id="symbolInput" list="symbolOptions" placeholder="مثلاً فولاژ یا فولاد" maxlength="35" required autocomplete="off">
+<datalist id="symbolOptions"></datalist>
+<button class="primary">تحلیل و امتیاز</button>
+<small>جست‌وجو در آرشیو عمومی</small>
+</form>
+<div id="following"></div>
+<div id="lookupMessage" role="status"></div>
+<div id="review"></div>
+</section>
+<div class="bar heading"><div><h1 id="title">جریان پول حقیقی</h1><small>مبالغ به میلیارد تومان · فقط نمادهای دارای داده در تاریخ انتخابی</small></div>
+<div class="actions"><span id="badge"></span><select id="days" aria-label="تاریخ معاملات"></select></div></div>
+<div id="notice" role="status"></div>
+<div class="bar labnav"><button id="now" class="primary">تابلوی منتخب</button><button id="past">رادار تاریخی</button><button id="test">آزمایش استراتژی</button></div>
+<section id="lab" hidden></section>
+<div id="dashboard">
+<section id="quality"></section>
+<section id="summary"></section>
+<section id="brief"></section>
+<section id="insights"></section>
+<section class="panel">
+<div class="bar filters"><h2>رادار نمادها</h2><div id="tabs"></div><input id="query" placeholder="جست‌وجوی نماد …" aria-label="جست‌وجوی نماد"></div>
+<div id="rules"></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<div id="empty"></div>
+</section>
+</div>
+<footer>حجم غیرعادی یعنی حداقل ۲ برابر میانگین ۲۰ روز معاملاتی قبل. قدرت خریدار برابر نسبت سرانه خرید حقیقی به سرانه فروش حقیقی است. این معیارها هویت معامله‌گران یا بازده آینده را مشخص نمی‌کنند.</footer>
+</main>
+<dialog id="modal"><button class="close" aria-label="بستن" onclick="this.parentElement.close()">×</button><article id="content"></article></dialog>
+<script src="./pages-api.js"></script>
+<script src="./analysis.js"></script>
+<script src="./research.js"></script>
+<script src="./app.js"></script>
+<script src="./lab.js"></script>
+<script src="./lookup.js"></script>
+</html>
