@@ -57,7 +57,7 @@ function study(a){
  return result
 }
 let dataset={},extra={metrics:{},capital:[],meet:[]},mode='home',scope='selected',activeRules=new Set(),universe=[],basket=JSON.parse(localStorage.radarBasket||'[]')
-const menu={home:'خانه',list:'دیدبان',money:'پول هوشمند',tech:'تکنیکال',alerts:'هشدارها',capital:'افزایش سرمایه',meet:'مجامع',portfolio:'پورتفوی',tools:'ابزارها'}
+const menu={home:'خانه',list:'دیدبان',money:'پول هوشمند',slim:'کانسلیم',funds:'صندوق‌ها',tech:'تکنیکال',alerts:'هشدارها',capital:'افزایش سرمایه',meet:'مجامع',portfolio:'پورتفوی',tools:'ابزارها'}
 const rulesList={inflow:'ورود پول',outflow:'خروج پول',low:'نزدیک حمایت',high:'نزدیک مقاومت',cold:'RSI ≤ 30',hot:'RSI ≥ 70',heavy:'حجم غیرعادی',slow:'افت فعالیت',positive:'قیمت مثبت'}
 function analyze(symbol,a){
  const series=a.map(x=>({...x,price:x.adj||x.close}))
@@ -120,7 +120,7 @@ function getRows(){
 function displayChart(s){
  const t=universe.find(x=>x.symbol===s)
  if(!t)return
- show(`<h2>${safe(s)} · ${fa(t.price)} ریال</h2>${seriesView(t)}<button id="fullReview">تحلیل جامع و کدال</button>`)
+ show(`<h2>${safe(s)} · ${fa(t.price)} ریال ${issuer(s)}${seriesView(t)}<button id="fullReview">تحلیل جامع و کدال</button>`)
  ui('fullReview').onclick=()=>{ui('modal').close();searchSymbol(s);ui('findSymbol').scrollIntoView()}
 }
 function dashboard(){
@@ -141,6 +141,8 @@ function panel(){
  if(!el||!market)return
  universe=getRows()
  el.oninput=null
+ if(mode==='funds')return fundView(el)
+ if(mode==='slim')return slimView(el)
  if(mode==='home'){el.innerHTML=dashboard();return}
  if(mode==='portfolio'){portfolio(el);return}
  if(['capital','meet'].includes(mode)){eventView(el);return}

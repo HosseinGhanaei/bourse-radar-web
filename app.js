@@ -120,7 +120,7 @@ function financial(symbol,archiveData=sales){
 function detail(symbol){
  const x=items.find(a=>a.symbol===symbol)
  const q=encodeURIComponent(symbol)
- show(`<h2>${safe(symbol)} · ${date(x.day)}</h2><small>${sources[source]} · قیمت پایانی ${fa(x.close)} ریال</small>
+ show(`<h2>${safe(symbol)} · ${date(x.day)} ${issuer(symbol)}<small>${sources[source]} · قیمت پایانی ${fa(x.close)} ریال</small>
  <div class="grid">${card('خالص پول (میلیارد تومان)',num(x.flow,'',true))}${source==='public'?card('ارزش معاملات',fa(x.turnover))+card('حجم معاملات',fa(x.volume)):`${card('قدرت خریدار',num(x.power,'×'))}${card('حجم نسبی',num(x.relative,'×'))}${card('سرانه خرید (میلیون تومان)',fa(x.buy))}${card('سرانه فروش (میلیون تومان)',fa(x.sell))}${card('حجم معاملات',fa(x.volume))}`}</div>
  ${x.url?`<a href="${safe(x.url)}" target="_blank" rel="noopener">منبع تابلو ↗</a> · دریافت در <bdi>${safe(x.at.replace('T',' '))}</bdi>`:''}
  ${x.participants?participants(x):signalSummary(x)}

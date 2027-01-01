@@ -140,5 +140,15 @@ body[data-page] .heading{margin:16px 0}
 
 #pulse:not(:empty){padding:14px;color:#ffc779} .facts div{overflow-wrap:anywhere} .facts bdi{max-width:100%} .params input{min-width:0} #workspace .scroll{max-height:68vh} #workspace th{position:sticky;top:0;z-index:1}
 
+.fundGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:10px;margin:18px 0}
+.fundGrid button{text-align:right;padding:14px;border-radius:15px}
+.fundGrid small{display:block;margin-top:9px;color:inherit;opacity:.78}
+.fund{padding:15px 6px;border-bottom:1px solid #8396b432}
+.fund summary{cursor:pointer;font-weight:600}
+.venue{display:inline-block;font-size:13px;background:#239e9826;color:#55dbc8;margin:4px;padding:4px 10px;border-radius:12px}
+.venue[data-color="پایه زرد"]{color:#ffd569}.venue[data-color="پایه نارنجی"]{color:#ff9944}.venue[data-color="پایه قرمز"]{color:#ff737c}
+.issuer{flex-basis:100%;line-height:2;font-size:14px;color:#b8c8de}
+#slimForm input{max-width:100%}
+
 .archive-label{margin:15px 0;color:#ffd184}
 #letters,#refreshSymbol,#symbolLetters{display:none}

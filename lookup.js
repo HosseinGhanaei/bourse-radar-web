@@ -39,7 +39,7 @@ function profileHTML(p){
  <p>حجم ${fa(x.volume)} سهم · ارزش ${fa(x.turnover)} میلیارد تومان · ${x.relative==null?'حجم نسبی به ۲۰ مشاهده قبلی نیاز دارد.':'حجم نسبی '+num(x.relative,'×')} ${safe(x.alerts.join(' · '))}</p>
  <small>ارقام گرد شده · ${fa(p.history.length)} جلسه در این بررسی · <a href="${safe(x.url)}" target="_blank" rel="noopener">سهام‌خوان ↗</a></small>
  ${p.history.length>1?chart(p.history.slice(-20)):''}`:'<p>تابلوی معتبر در دسترس نیست.</p>'
- return `<div class="bar"><h2>${safe(p.symbol)}</h2><button id="pinSymbol">${p.tracked?'حذف از پیگیری من':'☆ افزودن به پیگیری من'}</button><button id="refreshSymbol">به‌روزرسانی</button><button id="closeReview" class="push">بستن</button></div>
+ return `<div class="bar"><h2>${safe(p.symbol)} ${issuer(p.symbol)}<button id="pinSymbol">${p.tracked?'حذف از پیگیری من':'☆ افزودن به پیگیری من'}</button><button id="refreshSymbol">به‌روزرسانی</button><button id="closeReview" class="push">بستن</button></div>
  <div class="rating"><div><small>${title}</small><h2>${fa(result)} <small>از ۱۰۰</small></h2><small>پوشش معیارها ${fa(weight)}٪</small></div>
  <div>${components.map(c=>`<div class="criterion"><span>${safe(c.label)}</span><span>${num(c.value,c.units,true)}</span><span class="track"><i style="width:${c.points}%"></i></span><small>${fa(c.points)} از ۱۰۰</small></div>`).join('')||'اطلاعات قابل امتیازدهی کافی نیست.'}</div></div>
  <small>${weight<90?'بعضی معیارها موجود نیستند. امتیاز فقط بر اساس موارد بالا محاسبه شده. ':''}این امتیاز آزمایشی است و احتمال رشد یا توصیه خرید نیست.</small>
