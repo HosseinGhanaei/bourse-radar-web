@@ -1,20 +1,20 @@
 let dailyData=null,dailyPromise=null,dailyError='',dailyCache={}
 const pieces=new Map()
-async function loadHistory(){
+async function loadHistory(only=null){
  const online=typeof pagesApi==='function'
  const count=online?12:1
  const progress=()=>{
-  const text='دریافت تاریخچه · '+pieces.size+' از '+count
+  const text=only===null?'دریافت تاریخچه · '+pieces.size+' از '+count:'دریافت نمودار نماد…'
   if(['daily','clients'].includes(scope)&&ui('found'))ui('found').textContent=text
   document.querySelectorAll('[data-long][disabled]').forEach(b=>b.textContent=text)
  }
- const jobs=Array.from({length:count},(_,i)=>i).filter(i=>!pieces.has(i))
+ const jobs=Array.from({length:count},(_,i)=>i).filter(i=>!pieces.has(i)&&(only===null||only===i))
  async function worker(){
   while(jobs.length){
    const i=jobs.shift()
    for(let attempt=0;attempt<3;attempt++){
     try{
-     const r=await fetch(online?'./sessions-'+i+'.gz?v='+coverage.catalog.last:'./daily.gz',{signal:AbortSignal.timeout(65000),cache:attempt?'reload':'default'})
+     const r=await fetch(online?'./sessions-'+i+'.gz?v='+coverage.catalog.last:'./daily.gz',{signal:AbortSignal.timeout(180000),cache:attempt?'reload':'default'})
      if(!r.ok)throw Error('archive')
      const part=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
      if(!part.data||online&&part.last!==coverage.catalog.last)throw Error('version')
@@ -23,7 +23,8 @@ async function loadHistory(){
    }
   }
  }
- await Promise.allSettled(Array.from({length:4},worker))
+ await Promise.allSettled(Array.from({length:3},worker))
+ if(only!==null)return pieces.get(only)
  if(pieces.size!==count)throw Error('incomplete')
  const data=Object.assign({},...[...pieces.values()].map(x=>x.data))
  if(online&&Object.keys(data).length!==Object.keys(coverage.catalog.names).length)throw Error('count')
@@ -43,8 +44,8 @@ function pullDaily(){
  }
  return dailyPromise
 }
-function expandSeries(s,until){
- const stock=dailyData?.data[s]
+function expandSeries(s,until,source=dailyData){
+ const stock=source?.data[s]
  if(!stock)return []
  return stock.a.filter(x=>x[0]<=until).map(([day,close,adj,volume,v,change,Vol_Buy_R,Vol_Buy_I,Vol_Sell_R,Vol_Sell_I,f,power])=>({day,close,adj,price:adj,volume,turnover:v/1e10,change,Vol_Buy_R,Vol_Buy_I,Vol_Sell_R,Vol_Sell_I,flow:f==null?null:f/1e10,power,sector:stock.sector}))
 }
@@ -69,10 +70,15 @@ document.addEventListener('click',async e=>{
  if(!btn)return
  const s=btn.dataset.long
  btn.disabled=true;btn.textContent='دریافت تاریخچه…'
- await pullDaily();btn.disabled=false
+ let subset=dailyData
+ if(!subset&&typeof pagesApi==='function'&&coverage.catalog){
+  const i=Object.keys(coverage.catalog.names).indexOf(s)
+  if(i>=0)subset=await loadHistory(i%12)
+ }else if(!subset){await pullDaily();subset=dailyData}
+ btn.disabled=false
  if(!btn.isConnected)return
- const series=expandSeries(s,ui('days').value)
- if(!series.length){btn.textContent=dailyError||'سابقه‌ای برای این نماد موجود نیست';return}
+ const series=expandSeries(s,ui('days').value,subset)
+ if(!series.length){btn.textContent=dailyError||(subset?'سابقه‌ای برای این نماد موجود نیست':'تلاش مجدد برای دریافت نمودار');return}
  show(`<h2>${safe(s)} · آرشیو مستقل ${issuer(s)}<p>آخرین قیمت آرشیو ${date(series.at(-1).day)} · برای مقایسه با تابلو، اختلاف تاریخ‌ها را بررسی کنید.</p>${seriesView(analyze(s,series))}`)
 })
 function dataHealth(){
