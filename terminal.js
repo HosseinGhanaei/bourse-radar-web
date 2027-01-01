@@ -1,10 +1,46 @@
 let dailyData=null,dailyPromise=null,dailyError='',dailyCache={}
+const pieces=new Map()
+async function loadHistory(){
+ const online=typeof pagesApi==='function'
+ const count=online?12:1
+ const progress=()=>{
+  const text='دریافت تاریخچه · '+pieces.size+' از '+count
+  if(['daily','clients'].includes(scope)&&ui('found'))ui('found').textContent=text
+  document.querySelectorAll('[data-long][disabled]').forEach(b=>b.textContent=text)
+ }
+ const jobs=Array.from({length:count},(_,i)=>i).filter(i=>!pieces.has(i))
+ async function worker(){
+  while(jobs.length){
+   const i=jobs.shift()
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const r=await fetch(online?'./sessions-'+i+'.gz?v='+coverage.catalog.last:'./daily.gz',{signal:AbortSignal.timeout(65000),cache:attempt?'reload':'default'})
+     if(!r.ok)throw Error('archive')
+     const part=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
+     if(!part.data||online&&part.last!==coverage.catalog.last)throw Error('version')
+     pieces.set(i,part);progress();break
+    }catch(err){if(attempt===2)throw err}
+   }
+  }
+ }
+ await Promise.allSettled(Array.from({length:4},worker))
+ if(pieces.size!==count)throw Error('incomplete')
+ const data=Object.assign({},...[...pieces.values()].map(x=>x.data))
+ if(online&&Object.keys(data).length!==Object.keys(coverage.catalog.names).length)throw Error('count')
+ return {...pieces.get(0),data}
+}
 function pullDaily(){
- if(!dailyPromise)dailyPromise=fetch('./daily.gz').then(async r=>{
-  if(!r.ok)throw Error('archive')
-  dailyData=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
-  if(['daily','clients'].includes(scope))panel()
- }).catch(()=>{dailyError='دریافت تاریخچه ناموفق بود. صفحه را دوباره بارگذاری کنید.';if(ui('found'))ui('found').textContent=dailyError})
+ if(!dailyPromise){
+  dailyError=''
+  dailyPromise=loadHistory().then(result=>{
+   dailyData=result
+   if(['daily','clients'].includes(scope))panel()
+  }).catch(()=>{
+   dailyPromise=null
+   dailyError='دریافت ناقص بود. دوباره منبع تاریخچه را انتخاب کنید.'
+   if(ui('found'))ui('found').textContent=dailyError
+  })
+ }
  return dailyPromise
 }
 function expandSeries(s,until){
@@ -32,8 +68,8 @@ document.addEventListener('click',async e=>{
  const btn=e.target.closest('[data-long]')
  if(!btn)return
  const s=btn.dataset.long
- btn.textContent='دریافت تاریخچه…'
- await pullDaily()
+ btn.disabled=true;btn.textContent='دریافت تاریخچه…'
+ await pullDaily();btn.disabled=false
  if(!btn.isConnected)return
  const series=expandSeries(s,ui('days').value)
  if(!series.length){btn.textContent=dailyError||'سابقه‌ای برای این نماد موجود نیست';return}
