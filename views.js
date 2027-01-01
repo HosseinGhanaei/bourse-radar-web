@@ -69,8 +69,9 @@ document.addEventListener('click',e=>{
 async function setup(){
  switchPage('home')
  extra=await fetch('./extra.json').then(r=>r.json())
- const data=await new Response((await fetch('./history.gz')).body.pipeThrough(new DecompressionStream('gzip'))).json()
- for(const [name,rows] of Object.entries(data.series))dataset[name]=Object.entries(rows).map(([day,x])=>({...x,day}))
+ const small=typeof pagesApi==='function'
+ const data=await new Response((await fetch(small?'./recent.gz':'./history.gz')).body.pipeThrough(new DecompressionStream('gzip'))).json()
+ for(const [name,rows] of Object.entries(data.series||data))dataset[name]=Object.entries(rows).map(([day,x])=>({...x,day}))
  panel()
 }
 setup().catch(e=>console.warn(e))

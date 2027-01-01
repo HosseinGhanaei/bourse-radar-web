@@ -59,6 +59,10 @@ async function inspect(symbol,day){
  const {history}=await api('/history?'+new URLSearchParams({day,symbol}))
  const x=history.at(-1)
  if(!x||x.day!==day)return
+ if(typeof historyFile==='function'){
+  const archive=await historyFile()
+  dataset[symbol]=Object.entries(archive.series[symbol]).map(([day,r])=>({...r,day}))
+ }
  const valid=x.quality==='ok'
  const values=['Buy_R','Sell_R','Buy_I','Sell_I']
  show(`<h2>${safe(symbol)} · ${date(day)}</h2><p>پایانی ${fa(x.close)} ریال · تغییر تعدیل‌شده ${num(x.change,'٪',true)}</p>

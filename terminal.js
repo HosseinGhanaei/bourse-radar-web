@@ -157,7 +157,7 @@ function panel(){
  ui('scope').onchange=e=>{scope=e.target.value;industry='';panel()}
  ui('resetRules').onclick=()=>{industry='';activeRules.clear();panel()}
  const rows=universe.filter(x=>(!industry||x.sector===industry)&&[...activeRules].every(k=>x[k])).sort((a,b)=>Math.abs(b.force||0)-Math.abs(a.force||0))
- ui('found').textContent=rows.length+' از '+universe.length+' نماد'
+ ui('found').textContent=!universe.length&&scope==='archive'?'در حال دریافت آرشیو…':rows.length+' از '+universe.length+' نماد'
  ui('screen').innerHTML=(mode==='alerts'?marketAlarm(universe):'')+tableHTML(['نماد','جلسه','خالص (میلیارد)','شدت','RSI','حمایت','مقاومت','پیام‌ها'],rows.map(t=>`<tr><td>${linkStock(t.symbol)}</td><td>${date(t.day)}</td><td>${twMoney(t.flow)}</td><td>${tw(t.force)}</td><td>${fa(t.rsi)}</td><td>${fa(t.floor)}</td><td>${fa(t.ceiling)}</td><td class="flags">${t.alerts.join(' · ')||'—'}</td></tr>`).join(''))
 }
 function marketAlarm(rows){
