@@ -5,7 +5,7 @@ function qualityView(x){
  const discrepancy=prev&&x.previousFlow!=null&&Math.abs(100*(x.close/prev.close-1)-x.change)>.1
  const status=coverage.symbols?.[x.symbol]
  return `<details class="report"><summary>کیفیت داده · ${fa(x.history.length)} جلسه ثبت‌شده</summary>
- <p>${x.day===dates[0]&&status!==x.day?'داده از آرشیو قبلی خوانده شده است.':'تاریخ جلسه '+date(x.day)} · جریان پول و ارزش معاملات در منبع گرد شده‌اند. داده تعداد افراد در دسترس نیست.</p>
+ <p>${x.day===dates[0]&&status!==x.day?'داده از آرشیو قبلی خوانده شده است.':'تاریخ جلسه '+date(x.day)} · واحد جریان و ارزش تابلو میلیارد تومان است. داده تعداد افراد در دسترس نیست.</p>
  <p>${x.previousFlow==null?'برای جلسه قبل رکورد مشترک موجود نیست.':`جریان قبلی ${num(x.previousFlow,'',true)} و تغییر ${num(x.flow-x.previousFlow,'',true)} میلیارد تومان است. ${discrepancy?'درصد تغییر منبع با نسبت دو قیمت پایانی تفاوت دارد. تغییر مبنای قیمت یا وقفه در آرشیو را بررسی کنید.':'تغییر قیمت با دو پایانی آرشیو تا ۰٫۱ واحد درصد هم‌خوان است.'}`}</p>
  <p>گزارش‌های قابل استفاده تا پایان این روز · فروش ${fa(sales[x.symbol]?.length||0)} · بانکی ${fa(bankData[x.symbol]?.length||0)} · سود و زیان مستقل ${incomeData[x.symbol]?safe(incomeData[x.symbol].period):'موجود نیست'}</p></details>`
 }

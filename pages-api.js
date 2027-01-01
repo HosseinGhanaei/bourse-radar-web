@@ -16,7 +16,8 @@ async function pagesApi(url,body){
  if(path==='/symbols')return {names:a.names,tracked:[...tracked]}
  if(path==='/profile'){
   const request=body?JSON.parse(body):{}
-  const symbol=(request.symbol||q.get('symbol')||'').replace(/[\s\u200cـ]/g,'').replaceAll('ي','ی').replaceAll('ك','ک')
+  let symbol=(request.symbol||q.get('symbol')||'').replace(/[\s\u200cـ]/g,'').replaceAll('ي','ی').replaceAll('ك','ک')
+  symbol=a.names.find(n=>n.replace(/[\s\u200cـ]/g,'').replaceAll('ي','ی').replaceAll('ك','ک')===symbol)||symbol
   if(!a.names.includes(symbol))throw Error('این نماد در آرشیو عمومی موجود نیست. از فهرست پیشنهادی انتخاب کنید.')
   if(request.stage==='track')tracked.add(symbol)
   if(request.stage==='untrack')tracked.delete(symbol)

@@ -47,7 +47,7 @@ function profileHTML(p){
  ${components.map(c=>`<p>${safe(c.label)} · وزن ${fa(c.weight)}٪ · دامنه از منفی تا مثبت ${fa(c.scale)}${c.units}</p>`).join('')}
  <small>شدت برابر خالص پول تقسیم بر ارزش معاملات است. برای معیار حجم، بخش بالاتر از میانگین ۲۰ روز قبل با علامت جریان پول محاسبه می‌شود.</small></details>
  ${marketView}
- ${x?seriesView(analyze(p.symbol,p.history)):""}
+ ${historyButton(p.symbol)}${x?seriesView(analyze(p.symbol,p.history)):""}
  ${incomeView(p.income)}
  ${p.bank.length?bankReview(p.bank):p.sales.length?financial(p.symbol,{[p.symbol]:p.sales}):'<p>گزارش ماهانه قابل تحلیل موجود نیست.</p>'}
  ${!p.income&&!p.bank.length?'<p>صورت سود و زیان مستقل قابل تحلیل موجود نیست.</p>':''}
@@ -55,7 +55,7 @@ function profileHTML(p){
  <button id="symbolLetters">دریافت آخرین اطلاعیه‌ها</button>
  <a href="https://codal.ir/ReportList.aspx?search&Symbol=${encodeURIComponent(p.symbol)}" target="_blank" rel="noopener">همه اطلاعیه‌ها در کدال ↗</a><div id="symbolFeed"></div>`
 }
-const hasData=p=>p.history.length||p.sales.length||p.bank.length||p.income
+const hasData=p=>coverage.catalog?.names[p.symbol]||p.history.length||p.sales.length||p.bank.length||p.income
 const stageAPI=(symbol,stage)=>api('/profile',JSON.stringify({symbol,stage}))
 function present(p,version){
  if(version!==lookupVersion||!hasData(p))return

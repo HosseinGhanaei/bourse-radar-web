@@ -34,9 +34,11 @@ const activities=[
 ['ستران سپاها ساروم سشرق','مواد معدنی را به کلینکر و سپس سیمان تبدیل می‌کند و به بازار ساخت‌وساز می‌فروشد.']
 ]
 function issuer(s){
- const [name,board]=companies[s]||[s,'بازار نامشخص']
+ const recent=market[s]?.at(-1)
+ const historical=dailyData?.data[s]||coverage.catalog?.names[s]
+ const [name,board]=companies[s]||[recent?.name||historical?.name||s,recent?.venue||historical?.market||'بازار نامشخص']
  const info=activities.find(([keys])=>keys.split(' ').includes(s))?.[1]
- return `<small class="venue" data-color="${safe(board)}">${safe(board)}</small></h2><p class="issuer">${safe(name)} · ${info||'شرح فعالیت تأییدشده در آرشیو نیست.'} <a target="_blank" rel="noopener" href="${board.startsWith('پایه')?'https://hamedsaghafi.com/fa/list-of-tehran-stock-exchange-symbols/':'https://sahamkhan.ir/s/'+encodeURIComponent(s)}">مرجع بازار ↗</a></p>`
+ return `<small class="venue" data-color="${safe(board)}">${safe(board)}</small></h2><p class="issuer">${safe(name)} · ${info||((recent?.sector||historical?.sector)?'گروه فعالیت '+(recent?.sector||historical.sector):'شرح فعالیت تأییدشده در آرشیو نیست.')} <a target="_blank" rel="noopener" href="${board.startsWith('پایه')?'https://hamedsaghafi.com/fa/list-of-tehran-stock-exchange-symbols/':'https://sahamkhan.ir/s/'+encodeURIComponent(s)}">مرجع بازار ↗</a></p>`
 }
 const fundCost={flzfarabi:[1857993,885283,813035],autokar:[1616892,1504587,337917],bankia:[849486,692238,555658],bankdar:[1129343,653251,529036],banko:[3050773,2032870,1678807],farmani:[473318,416015,376451],'pharma-kian':[2802282,1576046,1558635],palayesh:[27524974,26484309,22533914],ptrosorin:[921466,740570,713817],ptroaban:[640002,395978,370172],vltazh:[1591187,1508335,707286],'ghollak-gold':[9581716],plata:[9282712],noghrati:[3674943],tavan:[21646140,13752356,11897828],moj:[23331199,15814199,13458094],bidar:[18937153,16335676,10178012],yalda:[458364,453463,389336],amitis:[193903,145809,110587],khousheh:[882307,739357,581456]}
 const fundGroups=['بخشی','درآمد ثابت','طلا','نقره','اهرمی','سهامی','صندوق در صندوق']
@@ -70,7 +72,7 @@ function fundView(el){
   const q=ui('fundQuery').value.trim()
   el.querySelectorAll('[data-group]').forEach(b=>b.classList.toggle('primary',!q&&+b.dataset.group===group))
   const rows=funds.filter(f=>q?f.join(' ').includes(q):f[0]===group)
-  ui('fundRows').innerHTML=`<h3>${q?'نتایج همه دسته‌ها':fundGroups[group]} · ${rows.length}</h3><small>گزیده آرشیو · برای دیدن دارایی‌ها روی نام صندوق بزنید.</small>`+rows.map(([i,sector,name,id,assets,day='1405/09/30'])=>`<details class="fund"><summary>${name}　<small>${sector} · ${day}</small></summary><p>${i===1?'گروه دارایی':'گزیده گزارش · بهای تمام‌شده به میلیون ریال'}</p>${assets.split('|').map((a,j)=>`<span class="venue">${a} ${fundCost[id]?fa(fundCost[id][j]):''}</span>`).join('')}<p><a target="_blank" rel="noopener" href="${i===1?'https://iranbroker.com/fund/yaghot/review':'https://fundai.ir/company/'+id+'/report/fund-portfolio'}">${i===1?'معرفی یاقوت':'گزارش فاندای'} ↗</a>　<a target="_blank" rel="noopener" href="https://codal.ir/ReportList.aspx?search&Symbol=${encodeURIComponent(name)}">کدال ↗</a></p></details>`).join('')
+  ui('fundRows').innerHTML=`<h3>${q?'نتایج همه دسته‌ها':fundGroups[group]} · ${rows.length}</h3><small>گزیده آرشیو · برای دیدن دارایی‌ها روی نام صندوق بزنید.</small>`+rows.map(([i,sector,name,id,assets,day='1405/09/30'])=>`<details class="fund"><summary>${name}　<small>${sector} · ${day}</small></summary><p>${i===1?'گروه دارایی':'گزیده گزارش · بهای تمام‌شده به میلیون ریال'}</p>${assets.split('|').map((a,j)=>`<span class="venue">${a} ${fundCost[id]?fa(fundCost[id][j]):''}</span>`).join('')}<p><a target="_blank" rel="noopener" href="${i===1?'https://iranbroker.com/fund/yaghot/review':'https://fundai.ir/company/'+id+'/report/fund-portfolio'}">${i===1?'معرفی یاقوت':'گزارش فاندای'} ↗</a>　<a target="_blank" rel="noopener" href="https://codal.ir/ReportList.aspx?search&Symbol=${encodeURIComponent(name)}">کدال ↗</a></p>${extra.fundReports?.[name]?`<p>آخرین سند شناسایی‌شده · <a target="_blank" rel="noopener" href="${safe(extra.fundReports[name].url)}">${safe(extra.fundReports[name].title)} ↗</a></p>`:''}</details>`).join('')
  }
  el.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{group=+b.dataset.group;ui('fundQuery').value='';draw()})
  ui('fundQuery').oninput=draw
@@ -79,8 +81,11 @@ function fundView(el){
 
 const slimLabels=['رشد EPS فصل نسبت به فصل مشابه (%)','رشد سالانه سود خالص (%)','محصول، خدمت یا مدیریت جدید','تقاضای قوی','پیشرو در صنعت','سهامدار عمده یا خریدار نهادی مستند','روند صعودی شاخص کل']
 function slimMetrics(t){
- const inc=incomeData?.[t.symbol]
+ const latest=incomeData?.[t.symbol]
  const growth=(k,m)=>{
+  const parts=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(t.day+'T12:00:00'))
+  const dayKey=['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('/')
+  const inc=[latest,extra.periods?.[t.symbol]?.[m]].filter(r=>r?.months===m&&asciiDate(r.time)<=dayKey).sort((a,b)=>b.period.localeCompare(a.period))[0]
   const pair=inc?.values?.[k]
   return inc?.comparable&&inc.months===m&&pair?.old>0&&Number.isFinite(pair.now)?100*(pair.now/pair.old-1):null
  }
@@ -89,14 +94,16 @@ function slimMetrics(t){
  const vol=avg(t.series.slice(0,-1),'volume',20)
  const key='slim:'+t.day+':'+t.symbol
  const data=JSON.parse(localStorage.getItem(key)||'{}')
- const raw=[growth('eps',3),growth('net',12),null,vol>0&&t.volume!=null&&t.change!=null?t.volume>=1.5*vol&&t.change>0:null,peers.length>=5&&ret(t)!=null?ret(t)>0&&peers.filter(x=>ret(x)>ret(t)).length<Math.ceil(peers.length/5):null,null,null]
+ const idx=Object.entries(coverage.indices||{}).filter(([d])=>d<=t.day).sort().map(x=>x[1])
+ const rising=idx.length>=20&&coverage.indices[t.day]?idx.at(-1)>avg(idx.map(price=>({price})),'price',5)&&avg(idx.map(price=>({price})),'price',5)>avg(idx.map(price=>({price})),'price',20):null
+ const raw=[growth('eps',3),growth('net',12),null,vol>0&&t.volume!=null&&t.change!=null?t.volume>=1.5*vol&&t.change>0:null,peers.length>=5&&ret(t)!=null?ret(t)>0&&peers.filter(x=>ret(x)>ret(t)).length<Math.ceil(peers.length/5):null,null,rising]
  const vals=raw.map((v,i)=>data[i]??v)
  const flags=vals.map((v,i)=>v==null?null:i===0?v>=25:i===1?v>0:v)
  return {t,key,data,raw,flags,pass:flags.every(v=>v===true),count:flags.filter(Boolean).length}
 }
 function slimView(el){
  el.innerHTML=`<section class="panel"><h2>کانسلیم · <bdi>CAN SLIM</bdi></h2><p>روش ویلیام اونیل برای یافتن شرکت‌های در حال رشد در بازار صعودی. ورود به فهرست مستلزم تأیید هر 7 شرط است.</p>
- <details><summary>معیارها و نحوه سنجش</summary>${slimLabels.map((l,i)=>`<p><b>${'CANSLIM'[i]} · ${l}</b> — ${['حداقل 25٪، فقط دوره 3 ماهه با مبنای مثبت','بیش از صفر با مبنای مثبت','با سند معرفی یا تغییر','قیمت مثبت و حجم حداقل 1.5 برابر میانگین 20 جلسه قبل','بازده مثبت 21 جلسه و یک‌پنجم برتر حداقل 5 هم‌گروه دارای سابقه در این فهرست','با گزارش سهامداری یا خرید نهاد مشخص','با بررسی شاخص کل در تاریخ تابلو'][i]}</p>`).join('')}<a href="https://www.aaii.com/journal/article/william-oneil-can-slim-approach-to-selecting-growth-stocks" target="_blank" rel="noopener">معرفی روش در AAII ↗</a><p>آستانه‌ها و تقریب‌های تقاضا و رهبری انتخاب این پنل‌اند. خانه خالی داده کافی ندارد. مشخصات مستند دستی فقط در این مرورگر برای نماد و تاریخ تابلو ذخیره می‌شوند و بر محاسبه خودکار اولویت دارند.</p></details>
+ <details><summary>معیارها و نحوه سنجش</summary>${slimLabels.map((l,i)=>`<p><b>${'CANSLIM'[i]} · ${l}</b> — ${['حداقل 25٪، فقط دوره 3 ماهه با مبنای مثبت','بیش از صفر با مبنای مثبت','با سند معرفی یا تغییر','قیمت مثبت و حجم حداقل 1.5 برابر میانگین 20 جلسه قبل','بازده مثبت 21 جلسه و یک‌پنجم برتر حداقل 5 هم‌گروه دارای سابقه در این فهرست','با گزارش سهامداری یا خرید نهاد مشخص','شاخص کل بالاتر از میانگین 5 جلسه و میانگین 5 بالاتر از 20 جلسه، در صورت وجود سابقه'][i]}</p>`).join('')}<a href="https://www.aaii.com/journal/article/william-oneil-can-slim-approach-to-selecting-growth-stocks" target="_blank" rel="noopener">معرفی روش در AAII ↗</a><p>آستانه‌ها و تقریب‌های تقاضا و رهبری انتخاب این پنل‌اند. خانه خالی داده کافی ندارد. مشخصات مستند دستی فقط در این مرورگر برای نماد و تاریخ تابلو ذخیره می‌شوند و بر محاسبه خودکار اولویت دارند.</p></details>
  <div class="bar"><select id="slimFilter"><option>قبولی کامل</option><option>داده ناقص</option><option>دارای شرط رد شده</option><option>همه نمادها</option></select><input id="slimSearch" placeholder="جست‌وجو در نتایج"></div><div id="slimRows"></div></section>`
  function draw(){
   const all=universe.map(slimMetrics).sort((a,b)=>b.count-a.count)
@@ -126,17 +133,18 @@ function eventView(el){
  const methods=['انباشته','آورده','تجدید ارزیابی','مطالبات','اندوخته']
  el.innerHTML=`<section class="panel research"><h2>${menu[mode]} · آرشیو کدال</h2>
  <p>${cap?'پیشنهاد هیئت مدیره تا تصویب و ثبت قطعی نیست. انتخاب چند منبع یعنی وجود همه آن‌ها.':'دعوت، تصمیم، لغو و زمان‌بندی جدا هستند. تاریخ پرداخت را در پیوست رسمی برای نوع سهامدار خود بررسی کنید.'}</p>
- <div class="pills"><input id="eventSearch" placeholder="جست‌وجوی نماد">${cap?`<input id="minPct" type="number" placeholder="حداقل درصد"><input id="maxPct" type="number" placeholder="حداکثر درصد">${methods.concat('تلفیقی').map(k=>`<label><input type="checkbox" value="${k}">${k}</label>`).join('')}`:`<select id="meetingKind"><option value="">همه انواع</option><option value="دعوت">دعوت</option><option value="تصمیمات">تصمیمات</option><option value="پرداخت">پرداخت سود</option><option value="لغو">لغو</option></select>`}</div>
+ <div class="pills"><input id="eventSearch" placeholder="جست‌وجوی نماد">${cap?`<input id="minPct" type="number" placeholder="حداقل درصد"><input id="maxPct" type="number" placeholder="حداکثر درصد">${methods.concat('تلفیقی').map(k=>`<label><input type="checkbox" value="${k}">${k}</label>`).join('')}`:`<select id="meetingKind"><option value="">همه انواع</option><option value="دعوت">دعوت</option><option value="تصمیمات">تصمیمات</option><option value="verified">زمان‌بندی بررسی‌شده</option><option value="پرداخت">پرداخت سود</option><option value="لغو">لغو</option></select>`}</div>
  <div id="eventRows"></div></section>`
  function paint(){
   const chosen=[...el.querySelectorAll(':checked')].map(x=>x.value)
   const rows=extra[mode].filter(x=>{
    if(!x.symbol.includes(ui('eventSearch').value.trim()))return false
+   if(!cap&&ui('meetingKind').value==='verified')return !!x.payment
    if(!cap)return x.title.includes(ui('meetingKind').value)
    const l=ui('minPct').value,h=ui('maxPct').value
    return (!l||x.pct!=null&&x.pct>=+l-1e-7)&&(!h||x.pct!=null&&x.pct<=+h+1e-7)&&chosen.every(m=>m==='تلفیقی'?['انباشته','تجدید ارزیابی','اندوخته','آورده'].filter(k=>x.method.includes(k)).length>1:x.method.includes(m))
   })
-  ui('eventRows').innerHTML=`<p>${rows.length} اطلاعیه · ${new Set(rows.map(x=>x.symbol)).size} نماد · خط تیره یعنی جزئیات تأیید نشده</p>`+tableHTML(cap?['نماد','پیشنهاد','محل تأمین','انتشار','سند']:['نماد','نوع','مجمع','پایان مالی','DPS ریال','پرداخت','انتشار','سند'],rows.map(x=>`<tr><td>${safe(x.symbol)}</td>${cap?`<td>${num(x.pct,'٪')}</td><td class="flags">${safe(x.method||'—')}</td>`:`<td class="flags">${safe(x.title)}</td><td>${safe(x.date||'—')}</td><td>${safe(x.year||'—')}</td><td>${fa(x.dps)}</td><td>${x.kind==='۱۳'?`<a href="${safe(x.url)}" target="_blank" rel="noopener">پیوست زمان‌بندی</a>`:'—'}</td>`}<td>${safe(x.published)}</td><td><a target="_blank" rel="noopener" href="${safe(x.url)}">کدال ↗</a></td></tr>`).join(''))
+  ui('eventRows').innerHTML=`<p>${rows.length} اطلاعیه · ${new Set(rows.map(x=>x.symbol)).size} نماد · خط تیره یعنی جزئیات تأیید نشده</p>`+tableHTML(cap?['نماد','پیشنهاد','محل تأمین','انتشار','سند']:['نماد','نوع','مجمع','پایان مالی','DPS ریال','پرداخت','انتشار','سند'],rows.map(x=>`<tr><td>${safe(x.symbol)}</td>${cap?`<td>${num(x.pct,'٪')}</td><td class="flags">${safe(x.method||'—')}</td>`:`<td class="flags">${safe(x.title)}</td><td>${safe(x.date||'—')}</td><td>${safe(x.year||'—')}</td><td>${fa(x.dps)}</td><td>${x.kind==='۱۳'?`<div style="white-space:normal;min-width:210px">${safe(x.payment||'نیازمند بررسی')}</div><a href="${safe(x.url)}" target="_blank" rel="noopener">پیوست زمان‌بندی</a>`:'—'}</td>`}<td>${safe(x.published)}</td><td><a target="_blank" rel="noopener" href="${safe(x.url)}">کدال ↗</a></td></tr>`).join(''))
  }
  el.oninput=paint;paint()
 }

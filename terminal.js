@@ -1,3 +1,53 @@
+let dailyData=null,dailyPromise=null,dailyError='',dailyCache={}
+function pullDaily(){
+ if(!dailyPromise)dailyPromise=fetch('./daily.gz').then(async r=>{
+  if(!r.ok)throw Error('archive')
+  dailyData=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
+  if(['daily','clients'].includes(scope))panel()
+ }).catch(()=>{dailyError='دریافت تاریخچه ناموفق بود. صفحه را دوباره بارگذاری کنید.';if(ui('found'))ui('found').textContent=dailyError})
+ return dailyPromise
+}
+function expandSeries(s,until){
+ const stock=dailyData?.data[s]
+ if(!stock)return []
+ return stock.a.filter(x=>x[0]<=until).map(([day,close,adj,volume,v,change,Vol_Buy_R,Vol_Buy_I,Vol_Sell_R,Vol_Sell_I,f,power])=>({day,close,adj,price:adj,volume,turnover:v/1e10,change,Vol_Buy_R,Vol_Buy_I,Vol_Sell_R,Vol_Sell_I,flow:f==null?null:f/1e10,power,sector:stock.sector}))
+}
+function dailyRows(key){
+ if(!dailyData){pullDaily();return []}
+ if(dailyCache.key===key)return dailyCache.rows
+ const until=key==='daily'?dailyData.last:dailyData.client
+ const rows=[]
+ for(const [s,stock] of Object.entries(dailyData.data)){
+  if(!stock.a.some(x=>x[0]===until&&(key==='daily'||x.length>6)))continue
+  rows.push(analyze(s,expandSeries(s,until)))
+ }
+ dailyCache={key,rows}
+ return rows
+}
+function historyButton(s){
+ if(scope!=='selected'||(coverage.catalog&&!coverage.catalog.names[s]))return ''
+ return `<button data-long="${safe(s)}">نمودار و نسبت‌های تاریخی</button>`
+}
+document.addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-long]')
+ if(!btn)return
+ const s=btn.dataset.long
+ btn.textContent='دریافت تاریخچه…'
+ await pullDaily()
+ if(!btn.isConnected)return
+ const series=expandSeries(s,ui('days').value)
+ if(!series.length){btn.textContent=dailyError||'سابقه‌ای برای این نماد موجود نیست';return}
+ show(`<h2>${safe(s)} · آرشیو مستقل ${issuer(s)}<p>آخرین قیمت آرشیو ${date(series.at(-1).day)} · برای مقایسه با تابلو، اختلاف تاریخ‌ها را بررسی کنید.</p>${seriesView(analyze(s,series))}`)
+})
+function dataHealth(){
+ if(!coverage.session||source!=='public')return ''
+ return `<details class="panel"><summary>سلامت داده · ${coverage.universe} نماد منبع · جلسه ${date(coverage.session)} · دریافت ${safe(coverage.at.slice(0,16).replace('T',' '))} به وقت تهران</summary>
+ <p>جمع ارزش معاملات و جریان حقیقی با خروجی تجمیعی <a href="https://sahamkhan.ir/" target="_blank" rel="noopener">سهام‌خوان ↗</a> تطبیق داده شد. فهرست نمادهای معامله‌شده ممکن است شامل همه نمادهای متوقف و بازار پایه نباشد.</p>
+ <p>شاخص کل ${fa(coverage.index)} · ${tw(coverage.indexChange)} · ارزش معاملات ${fa(coverage.turnover)} میلیارد تومان</p>
+ ${coverage.catalog?`<p>تاریخچه ${fa(Object.keys(coverage.catalog.names).length)} نماد · ${fa(coverage.catalog.prices)} رکورد تا ${date(coverage.catalog.last)} · تفکیک معاملات تا ${date(coverage.catalog.client)}</p>`:''}
+ <p>در تب تکنیکال و هشدارها، «تاریخچه گسترده» یا «آخرین روز تفکیک معاملات» را انتخاب کنید. <a href="https://github.com/ghodsizadeh/tehran-stocks/releases/tag/data-latest" target="_blank" rel="noopener">منبع تاریخچه ↗</a> مستقل از تابلوی روز است.</p></details>`
+}
+
 const ui=id=>document.getElementById(id)
 const latin=s=>s.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16))
 function digits(n){
@@ -81,8 +131,10 @@ function seriesView(t){
  ${points.map((p,i)=>`<circle cx="${i*580/(points.length-1)}" cy="${y(p.price)}" r="3" fill="transparent"><title>${date(p.day)} · ${fa(p.price)}</title></circle>`).join('')}
  <path d="M0 180h580 M0 200h580" stroke="#58718a" stroke-dasharray="4 5"/>
  ${plot(rsi(a).slice(-120),v=>215-v/2,'#c6a2ff')}</svg>`
- const w=extra.metrics[t.symbol]||{}
- const shares=w.capital?w.capital*1000:null
+ const w={...extra.metrics[t.symbol]}
+ const quote=market[t.symbol]?.at(-1)
+ if(quote?.pe!=null){w.pe=quote.pe;w.day=quote.day}
+ const shares=w.capital?w.capital*1000:coverage.catalog?.names[t.symbol]?.shares||dailyData?.data[t.symbol]?.shares||null
  const participants=t.participants
  const value=(k,p)=>t[k]??participants?.[p]
  const split=['Buy_R','Buy_I','Sell_R','Sell_I'].map((k,i)=>value('Vol_'+k,['buyivolume','buynvolume','sellivolume','sellnvolume'][i]))
@@ -113,6 +165,7 @@ document.addEventListener('submit',e=>{
  e.target.querySelector('output').textContent=target>0?values.map((n,i)=>['ماه','فصل','سال'][i]+' '+(Number.isFinite(n)?fa(100*n/target)+'%':'—')).join(' · '):'هدف مثبت لازم است.'
 })
 function getRows(){
+ if(['daily','clients'].includes(scope))return dailyRows(scope)
  if(scope==='file')return uploaded
  if(scope==='archive')return Object.entries(dataset).map(([s,a])=>analyze(s,a))
  return items.map(x=>analyze(x.symbol,x.history))
@@ -120,7 +173,7 @@ function getRows(){
 function displayChart(s){
  const t=universe.find(x=>x.symbol===s)
  if(!t)return
- show(`<h2>${safe(s)} · ${fa(t.price)} ریال ${issuer(s)}${seriesView(t)}<button id="fullReview">تحلیل جامع و کدال</button>`)
+ show(`<h2>${safe(s)} · ${fa(t.price)} ریال ${issuer(s)}${historyButton(s)}${seriesView(t)}<button id="fullReview">تحلیل جامع و کدال</button>`)
  ui('fullReview').onclick=()=>{ui('modal').close();searchSymbol(s);ui('findSymbol').scrollIntoView()}
 }
 function dashboard(){
@@ -130,7 +183,7 @@ function dashboard(){
  const change=list.reduce((v,x)=>v+(x.change||0),0)/list.length
  return `<button style="background:rgba(${change>=0?'12,155,111':'202,48,75'},${.16+Math.min(Math.abs(change)/10,.45)})" data-sector="${safe(name)}">${safe(name)}<br>${tw(change)} <small>· ${fa(list.length)} نماد</small></button>`
  }).join('')
- return `<div class="grid">${card('نمادهای منتخب',fa(universe.length))}${card('خالص حقیقی · میلیارد تومان',twMoney(sum(universe)))}${card('ورود قوی',fa(universe.filter(t=>t.inflow).length))}${card('خروج قوی',fa(universe.filter(t=>t.outflow).length))}</div>
+ return `${dataHealth()}<div class="grid">${card('نمادهای تابلو',fa(universe.length))}${card('خالص حقیقی · میلیارد تومان',twMoney(sum(universe)))}${card('ورود قوی',fa(universe.filter(t=>t.inflow).length))}${card('خروج قوی',fa(universe.filter(t=>t.outflow).length))}</div>
  <div class="pair"><section class="panel research"><h2>نقشه بازار منتخب</h2><small>میانگین ساده تغییر قیمت · برای مشاهده نمادها روی صنعت بزنید</small><div class="sectors">${cells}</div></section>
  <section class="panel research"><h2>بیشترین جابه‌جایی پول</h2><small>میلیارد تومان</small>${universe.slice().sort((a,b)=>Math.abs(b.flow)-Math.abs(a.flow)).slice(0,7).map(t=>`<div class="leader">${linkStock(t.symbol)}${tw(t.change)}${twMoney(t.flow)}</div>`).join('')}</section></div>`
 }
@@ -148,7 +201,7 @@ function panel(){
  if(['capital','meet'].includes(mode)){eventView(el);return}
  if(['tools','list','lab'].includes(mode)){el.innerHTML='';return}
  const desc=`<details><summary>پول هوشمند را چطور می‌سنجیم؟</summary><p>منظور ما جریان غیرعادی و متمرکز تقاضا یا عرضه است. خالص حقیقی، ارزش خرید حقیقی منهای فروش حقیقی است. برچسب ورود یا خروج قوی به حداقل 10 میلیارد تومان و سهم حداقل 20٪ از ارزش معاملات با علامت مثبت یا منفی نیاز دارد. برای تأیید، تداوم، حجم دوبرابر و جهت قیمت را بررسی کنید. هویت یا قصد معامله‌گر از این داده مشخص نیست. امتیاز تاریخی فرمول جداگانه دارد.</p></details>`
- el.innerHTML=`<section class="panel research"><div class="bar"><h2>${menu[mode]||'پالایش نمادها'}</h2><select id="scope"><option value="selected">تابلوی انتخابی</option><option value="archive">آرشیو 15 سهم · تا بهمن 1404</option>${uploaded.length?'<option value="file">فایل شخصی</option>':''}</select><b id="found" class="push"></b></div>
+ el.innerHTML=`<section class="panel research"><div class="bar"><h2>${menu[mode]||'پالایش نمادها'}</h2><select id="scope"><option value="selected">تابلوی انتخابی</option><option value="daily">تاریخچه گسترده · ${coverage.catalog?.last||'قیمت'}</option><option value="clients">آخرین روز تفکیک معاملات · ${coverage.catalog?.client||'حقیقی و حقوقی'}</option><option value="archive">آرشیو 15 سهم · تا بهمن 1404</option>${uploaded.length?'<option value="file">فایل شخصی</option>':''}</select><b id="found" class="push"></b></div>
  <p class="muted">فقط داده همان منبع بررسی می‌شود. برای RSI و نسبت‌های بلندمدت از آرشیو استفاده کنید. همه شروط انتخابی هم‌زمان اعمال می‌شوند.</p>
  <div class="pills">${Object.entries(rulesList).map(([k,l])=>`<button data-rule="${k}" class="${activeRules.has(k)?'primary':''}">${l} · ${universe.filter(x=>x[k]).length}</button>`).join('')}<button id="resetRules">پاک کردن شروط</button></div>
  ${mode==='money'?desc:''}${industry?`<p>${safe(industry)}</p>`:''}
@@ -159,17 +212,25 @@ function panel(){
  ui('scope').onchange=e=>{scope=e.target.value;industry='';panel()}
  ui('resetRules').onclick=()=>{industry='';activeRules.clear();panel()}
  const rows=universe.filter(x=>(!industry||x.sector===industry)&&[...activeRules].every(k=>x[k])).sort((a,b)=>Math.abs(b.force||0)-Math.abs(a.force||0))
- ui('found').textContent=!universe.length&&scope==='archive'?'در حال دریافت آرشیو…':rows.length+' از '+universe.length+' نماد'
+ ui('found').textContent=!universe.length&&['archive','daily','clients'].includes(scope)?dailyError||'در حال دریافت آرشیو…':rows.length+' از '+universe.length+' نماد'
  ui('screen').innerHTML=(mode==='alerts'?marketAlarm(universe):'')+tableHTML(['نماد','جلسه','خالص (میلیارد)','شدت','RSI','حمایت','مقاومت','پیام‌ها'],rows.map(t=>`<tr><td>${linkStock(t.symbol)}</td><td>${date(t.day)}</td><td>${twMoney(t.flow)}</td><td>${tw(t.force)}</td><td>${fa(t.rsi)}</td><td>${fa(t.floor)}</td><td>${fa(t.ceiling)}</td><td class="flags">${t.alerts.join(' · ')||'—'}</td></tr>`).join(''))
 }
 function marketAlarm(rows){
  const dates=rows[0]?.series.map(r=>r.day)||[]
  const series=rows.map(t=>new Map(t.series.map(r=>[r.day,r])))
- const common=dates.filter(d=>series.every(r=>r.has(d))).map(d=>({volume:series.reduce((n,r)=>n+r.get(d).volume,0),turnover:series.reduce((n,r)=>n+r.get(d).turnover,0)}))
+ let common=dates.filter(d=>series.every(r=>r.has(d))).map(d=>({volume:series.reduce((n,r)=>n+r.get(d).volume,0),turnover:series.reduce((n,r)=>n+r.get(d).turnover,0)}))
+ if(['daily','clients'].includes(scope)){
+  const all=new Map()
+  for(const r of rows)for(const p of r.series){
+   if(!all.has(p.day))all.set(p.day,{volume:0,turnover:0,n:0})
+   const v=all.get(p.day);v.volume+=p.volume;v.turnover+=p.turnover;v.n++
+  }
+  common=[...all.keys()].sort().filter(k=>all.get(k).n>=rows.length*.7).map(k=>all.get(k))
+ }
  const t=study(common)
  const breadth=rows.filter(x=>x.change>0).length
  const changes=movement(rows)
  const alertSummary=`<p>صعودی ${breadth} از ${rows.length} · ${breadth<rows.length*.3?'کمتر از 30٪ نمادها مثبت‌اند.':''}</p><details open><summary>تغییر نسبت به مشاهده قبل · ${changes.length} پیام</summary><div style="max-height:180px;overflow:auto">${changes.map(([s,msg,d])=>`<p>${linkStock(s)} · ${date(d)} · ${msg}</p>`).join('')}</div></details>`
 
- return `${alertSummary}<h3>نبض سبد مشترک · ${common.length} روز مشترک</h3><small>این سبد شاخص کل نیست. زیر 1 یعنی کاهش میانگین کوتاه‌تر. پیام‌ها هنگام بارگذاری داده محاسبه می‌شوند.</small>${ratioCards(t)}<p>${t.alerts.join(' · ')||(common.length<20?'سابقه کافی نیست.':'افت هم‌زمان ثبت نشد.')}</p>`
+ return `${alertSummary}<h3>نبض سبد · ${common.length} جلسه ${['daily','clients'].includes(scope)?'با پوشش حداقل 70٪ اعضای روز آخر':'مشترک'}</h3><small>این سبد شاخص کل نیست. زیر 1 یعنی کاهش میانگین کوتاه‌تر. پیام‌ها هنگام بارگذاری داده محاسبه می‌شوند.</small>${ratioCards(t)}<p>${t.alerts.join(' · ')||(common.length<20?'سابقه کافی نیست.':'افت هم‌زمان ثبت نشد.')}</p>`
 }

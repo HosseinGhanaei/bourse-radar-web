@@ -6,7 +6,7 @@ const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAl
 const num=(x,end='',signed=false)=>`<bdi dir="ltr" class="${signed?(x>0?'up':x<0?'down':''):''}">${signed&&x>0?'+':''}${fa(x)}${x==null?'':end}</bdi>`
 const sum=list=>list.reduce((a,x)=>a+x.flow,0)
 const card=(label,value)=>`<div class="box"><small>${label}</small><div class="big">${value}</div></div>`
-const sources={public:'سهام‌خوان · ارقام گرد شده',demo:'نمونهٔ ساختگی',csv:'آرشیو فایل شخصی',tse:'آرشیو TSETMC'}
+const sources={public:'سهام‌خوان · تابلوی بازار',demo:'نمونهٔ ساختگی',csv:'آرشیو فایل شخصی',tse:'آرشیو TSETMC'}
 let source='public', sales={},market={},dates=[],items=[],watch=false,filter=0,sort='flow',dir=-1
 const stars=new Set(JSON.parse(localStorage.stars||'[]'))
 const filters=['همه','ورود پول','خروج پول','حجم غیرعادی','خریدار قوی']
@@ -24,7 +24,7 @@ async function load(src){
  $('snapshotDate').textContent=date(dates[0])
  $('badge').textContent=sources[src]
  $('days').innerHTML=dates.map(d=>`<option value="${d}">${date(d)}</option>`).join('')||'<option>بدون داده</option>'
- $('notice').textContent=src==='public'?'تابلوی منتخب · حجم و پول تقریبی‌اند. فقط گزارش‌های ذخیره‌شده با تاریخ انتشار تا پایان روز انتخابی لحاظ می‌شوند.':''
+ $('notice').textContent=src==='public'?'تابلوی بازار · زمان و دامنه هر منبع را در بخش سلامت داده ببینید. فقط گزارش‌های ذخیره‌شده با تاریخ انتشار تا پایان روز انتخابی لحاظ می‌شوند.':''
  render()
 }
 function chart(points){
@@ -125,7 +125,7 @@ function detail(symbol){
  ${x.url?`<a href="${safe(x.url)}" target="_blank" rel="noopener">منبع تابلو ↗</a> · دریافت در <bdi>${safe(x.at.replace('T',' '))}</bdi>`:''}
  ${x.participants?participants(x):signalSummary(x)}
  ${source==='public'?qualityView(x):''}
- ${seriesView(analyze(symbol,x.history))}
+ ${historyButton(symbol)}${seriesView(analyze(symbol,x.history))}
  ${incomeView(incomeData[symbol])}
  ${financial(symbol)}
  ${x.history.length>1?'<h3>جریان پول حقیقی</h3>'+chart(x.history.slice(-20)):''}
