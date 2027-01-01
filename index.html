@@ -8,7 +8,7 @@
 <nav><button class="on" id="all">نمای بازار</button><button id="watch">☆ نشان‌شده‌ها</button></nav>
 <button id="data">درباره داده‌ها</button></div></header>
 <main class="wrap"><p class="archive-label">نسخه آرشیوی · آخرین جلسه تابلو <b id="snapshotDate"></b> · داده‌ها زنده نیستند</p>
-<section class="panel finder">
+<div id="pulse" role="status"></div><div id="sections"></div><section class="panel finder">
 <form class="bar" id="findSymbol">
 <label for="symbolInput">بررسی نماد</label>
 <input id="symbolInput" list="symbolOptions" placeholder="مثلاً فولاژ یا فولاد" maxlength="35" required autocomplete="off">
@@ -26,7 +26,7 @@
 <div class="bar labnav"><button id="now" class="primary">تابلوی منتخب</button><button id="past">رادار تاریخی</button><button id="test">آزمایش استراتژی</button></div>
 <section id="lab" hidden></section>
 <div id="dashboard">
-<section id="quality"></section>
+<section id="workspace"></section><section id="quality"></section>
 <section id="summary"></section>
 <section id="brief"></section>
 <section id="insights"></section>
@@ -46,4 +46,4 @@
 <script src="./app.js"></script>
 <script src="./lab.js"></script>
 <script src="./lookup.js"></script>
-</html>
+<script src="./terminal.js"></script><script src="./extension.js"></script><script src="./views.js"></script></html>

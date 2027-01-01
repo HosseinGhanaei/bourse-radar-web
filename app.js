@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
-const fmt=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2})
+const fmt=new Intl.NumberFormat('en-US',{maximumFractionDigits:2})
 const fa=x=>x==null?'—':fmt.format(x)
-const date=d=>new Date(d+'T12:00:00').toLocaleDateString('fa-IR',{year:'numeric',month:'short',day:'numeric'})
+const date=d=>new Date(d+'T12:00:00').toLocaleDateString('fa-IR-u-nu-latn',{year:'numeric',month:'short',day:'numeric'})
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const num=(x,end='',signed=false)=>`<bdi dir="ltr" class="${signed?(x>0?'up':x<0?'down':''):''}">${signed&&x>0?'+':''}${fa(x)}${x==null?'':end}</bdi>`
 const sum=list=>list.reduce((a,x)=>a+x.flow,0)
@@ -41,7 +41,7 @@ function render(){
  const d=dates.length?$('days').value:''
  if(d)asOf(d)
  else{sales={};bankData={};incomeData={}}
- $('title').textContent=watch?'جریان پول نشان‌شده‌ها':'جریان پول حقیقی'
+ $('title').textContent=watch?'جریان پول نشان‌شده‌ها':(typeof menu==='undefined'?'جریان پول حقیقی':menu[mode])
  $('all').classList.toggle('on',!watch)
  $('watch').classList.toggle('on',watch)
  items=[]
@@ -73,6 +73,8 @@ function render(){
  </div><div class="pair"><div class="box"><div class="bar"><h2>روند خالص پول</h2><small class="push">${fa(points.length)} روز معامله · پوشش متغیر</small></div>${chart(points)}</div>
  <div class="box"><div class="bar"><h2>بیشترین ورود پول</h2><small class="push">میلیارد تومان</small></div>
  ${pos.slice(0,5).map(x=>`<button class="rank" data-open="${safe(x.symbol)}"><b>${safe(x.symbol)}</b><span class="track"><i style="width:${100*x.flow/pos[0].flow}%"></i></span>${num(x.flow,'',true)}</button>`).join('')||'<p>ورود مثبت ثبت نشده است.</p>'}</div></div>`
+ if(typeof panel==="function")panel()
+ if(typeof ping==="function")ping()
  dailyView(d)
  overview()
  table()
@@ -123,6 +125,7 @@ function detail(symbol){
  ${x.url?`<a href="${safe(x.url)}" target="_blank" rel="noopener">منبع تابلو ↗</a> · دریافت در <bdi>${safe(x.at.replace('T',' '))}</bdi>`:''}
  ${x.participants?participants(x):signalSummary(x)}
  ${source==='public'?qualityView(x):''}
+ ${seriesView(analyze(symbol,x.history))}
  ${incomeView(incomeData[symbol])}
  ${financial(symbol)}
  ${x.history.length>1?'<h3>جریان پول حقیقی</h3>'+chart(x.history.slice(-20)):''}

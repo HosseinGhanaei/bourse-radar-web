@@ -62,6 +62,7 @@ async function inspect(symbol,day){
  const valid=x.quality==='ok'
  const values=['Buy_R','Sell_R','Buy_I','Sell_I']
  show(`<h2>${safe(symbol)} · ${date(day)}</h2><p>پایانی ${fa(x.close)} ریال · تغییر تعدیل‌شده ${num(x.change,'٪',true)}</p>
+ ${dataset[symbol]?seriesView(analyze(symbol,dataset[symbol].filter(z=>z.day<=day))):""}
  <h3>امتیاز ورود ${fa(x.score)}</h3><p>${x.score==null?'داده کامل برای این روز و ۲۰ مشاهده پیشین موجود نیست.':x.flow<=0?'شرط ورود مثبت برقرار نیست.':Object.entries(x.parts).map(([k,v])=>k+' '+fa(v)).join(' · ')}</p>
  <p>${x.alerts.join(' · ')}</p>
  ${valid?`<div class="scroll"><table><thead><tr><th>سمت</th><th>تعداد سهم</th><th>ارزش دقیق آرشیو (ریال)</th></tr></thead>

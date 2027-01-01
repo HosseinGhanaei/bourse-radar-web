@@ -112,5 +112,33 @@ article div.rank{grid-template-columns:78px 1fr 85px;cursor:default}
 .criterion{display:grid;grid-template-columns:2fr 1fr 2fr 1fr;gap:8px;align-items:center;padding:6px 0}
 @media(max-width:680px){.rating{grid-template-columns:1fr}.criterion{grid-template-columns:1fr 1fr}.finder{padding:12px}#symbolInput{width:100%}.finder small{overflow-wrap:anywhere}}
 
+:root{--bg:#0a1120;--card:#121e34;--green:#4cdaa0;--red:#ff7077}
+body,button,input,select,textarea{font-family:Arial,vazir,sans-serif;font-variant-numeric:tabular-nums}
+.big,strong,bdi,td{font-family:Arial,vazir,sans-serif;font-variant-numeric:tabular-nums}
+bdi{display:inline-block;direction:ltr;letter-spacing:.2px}
+#sections{display:flex;gap:6px;margin:20px auto 8px;overflow:auto;padding:4px 0}
+#sections button{white-space:nowrap;flex:1;border-color:transparent;background:transparent;color:#b3c6df}
+#sections .primary{color:var(--green);background:#123a39}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(174px,1fr));gap:10px;margin:15px 0}
+.facts div{padding:10px;background:#0b1426;border-radius:10px;color:#afc1d9}
+.facts bdi{display:block;font-size:17px;margin-top:5px;color:white}
+.leader{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.leader>*{flex:1;text-align:right}
+.leader :last-child{text-align:left}
+body:not([data-page="tools"]) .labnav,body:not([data-page="tools"]) #quality,body:not([data-page="tools"]) #brief,body:not([data-page="tools"]) #insights,#summary,body:not([data-page="list"]) #dashboard>.panel,body:not([data-page="tools"]) #notice{display:none}
+body[data-page="list"] #dashboard>.panel{display:block}
+body[data-page="tools"] #summary{display:none}
+body[data-page] .heading{margin:16px 0}
+#workspace p{margin:12px 0;line-height:2}
+#workspace input[type=checkbox]{width:auto}
+#workspace label{padding:5px}
+#workspace .flags{min-width:165px}
+#workspace .bar{flex-wrap:wrap}
+.finder{margin:10px 0;background:#101a2e}
+#workspace .panel{padding:20px}
+@media(max-width:620px){.heading h1{font-size:19px}#workspace .panel{padding:12px}.facts{grid-template-columns:1fr 1fr}.finder small{display:none}.finder .bar{gap:6px}.finder label{width:100%}#symbolInput{width:55%}.big{font-size:18px}.bar strong{font-size:16px}}
+
+#pulse:not(:empty){padding:14px;color:#ffc779} .facts div{overflow-wrap:anywhere} .facts bdi{max-width:100%} .params input{min-width:0} #workspace .scroll{max-height:68vh} #workspace th{position:sticky;top:0;z-index:1}
+
 .archive-label{margin:15px 0;color:#ffd184}
 #letters,#refreshSymbol,#symbolLetters{display:none}
